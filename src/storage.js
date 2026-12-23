@@ -1,5 +1,6 @@
 // Saves in this browser as before, and keeps devices in step through Supabase once connected.
-const KEYS = ["planner:tasks", "planner:habits"];
+// The theme is left out on purpose, so each device can have its own.
+const KEYS = ["planner:tasks", "planner:habits", "planner:catmap", "planner:targets"];
 const listeners = new Set();
 
 const fromHash = location.hash.match(/^#sync=([A-Za-z0-9+/=_-]+)/);
@@ -33,16 +34,18 @@ const stable = (v) =>
       : x);
 
 // Item by item: whatever changed here since the last sync wins, everything else follows the server.
+// Lists are matched by id, objects (categories, targets) by key.
 export function merge(base, local, remote) {
-  const byId = (list) => new Map(list.map((x) => [x.id, x]));
-  const b = byId(base), l = byId(local), r = byId(remote);
+  const isList = Array.isArray(local) || Array.isArray(remote);
+  const toMap = (v) => new Map(isList ? (v || []).map((x) => [x.id, x]) : Object.entries(v || {}));
+  const b = toMap(base), l = toMap(local), r = toMap(remote);
   const out = [];
   for (const id of new Set([...r.keys(), ...l.keys()])) {
     const changedHere = stable(l.get(id)) !== stable(b.get(id));
     const pick = changedHere ? l.get(id) : r.get(id);
-    if (pick) out.push(pick);
+    if (pick !== undefined) out.push([id, pick]);
   }
-  return out;
+  return isList ? out.map(([, v]) => v) : Object.fromEntries(out);
 }
 
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
@@ -63,7 +66,7 @@ async function sync() {
       const local = parse(before);
       const remote = state[key];
       if (!remote && !local) continue;
-      const merged = remote ? merge(parse(localStorage.getItem(baseKey)) || [], local || [], remote.value) : local;
+      const merged = remote ? merge(parse(localStorage.getItem(baseKey)), local, remote.value) : local;
       if (stable(merged) !== stable(local)) {
         localStorage.setItem(key, JSON.stringify(merged));
         changed = true;
@@ -87,11 +90,20 @@ setTimeout(sync, 300);
 
 export const store = {
   async get(key) {
-    const value = localStorage.getItem(key);
-    return value === null ? null : { value };
+    try {
+      const v = localStorage.getItem(key);
+      return v == null ? null : { value: v };
+    } catch (e) {
+      return null;
+    }
   },
   async set(key, value) {
-    localStorage.setItem(key, value);
+    try {
+      localStorage.setItem(key, value);
+      return { value };
+    } catch (e) {
+      return null;
+    }
   },
   subscribe(f) {
     listeners.add(f);
