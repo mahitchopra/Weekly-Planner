@@ -1,9 +1,9 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { Check, Trash2, ChevronLeft, ChevronRight, Pencil, Flame, X, Lock, Moon, Sun } from "lucide-react";
+import { Check, Trash2, ChevronLeft, ChevronRight, Pencil, Flame, X, Lock } from "lucide-react";
 import { store } from "./storage.js";
 
 // ---------- constants ----------
-const DAY_START = 0 * 60; // 12 AM (full 24-hour day)
+const DAY_START = 6 * 60;
 const DAY_END = 24 * 60;
 const RANGE = DAY_END - DAY_START;
 const HOURS_COUNT = RANGE / 60;
@@ -21,21 +21,6 @@ const PALETTE = [
   { name: "slate", bar: "#5B6472", tint: "#E8EAED", ink: "#333A45" },
 ];
 const colorOf = (n) => PALETTE.find((p) => p.name === n) || PALETTE[4];
-
-// life-area categories (color is a PALETTE name; a task's color follows its category)
-const CATEGORIES = [
-  { id: "academic", label: "Academic", color: "blue" },
-  { id: "work", label: "Work", color: "violet" },
-  { id: "health", label: "Health", color: "green" },
-  { id: "personal", label: "Personal", color: "amber" },
-  { id: "social", label: "Social", color: "pink" },
-  { id: "chores", label: "Chores", color: "slate" },
-];
-const catOf = (id) => CATEGORIES.find((c) => c.id === id) || null;
-const NEUTRAL = { name: "neutral", bar: "#9AA1AA", tint: "#EDEEF0", ink: "#525862" };
-const taskColor = (t) => (t.category && catOf(t.category) ? colorOf(catOf(t.category).color) : NEUTRAL);
-const PRIORITIES = ["low", "normal", "high"];
-const norm = (s) => (s || "").trim().toLowerCase();
 
 // wave path (periodic so a -50% shift loops seamlessly)
 const WAVE_D = (() => {
@@ -157,55 +142,16 @@ const Wave = () => (
   </>
 );
 
-function Radar({ data, max, accent = "var(--blue)", fill = "rgba(59,114,217,.2)", ring = "var(--line2)", label = "var(--muted)" }) {
-  const n = data.length;
-  const cx = 110, cy = 102, R = 66;
-  const ang = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
-  const at = (i, r) => [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r];
-  const ringPts = (f) => data.map((_, i) => at(i, R * f).join(",")).join(" ");
-  const poly = data.map((d, i) => at(i, (max ? d.value / max : 0) * R).join(",")).join(" ");
-  return (
-    <svg viewBox="0 0 220 210" width="100%" style={{ display: "block" }}>
-      {[0.25, 0.5, 0.75, 1].map((f) => (
-        <polygon key={f} points={ringPts(f)} fill="none" stroke={ring} strokeWidth="1" />
-      ))}
-      {data.map((d, i) => {
-        const [x, y] = at(i, R);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={ring} strokeWidth="1" />;
-      })}
-      <polygon points={poly} fill={fill} stroke={accent} strokeWidth="1.5" strokeLinejoin="round" />
-      {data.map((d, i) => {
-        const [x, y] = at(i, (max ? d.value / max : 0) * R);
-        return <circle key={i} cx={x} cy={y} r="2.6" fill={accent} />;
-      })}
-      {data.map((d, i) => {
-        const [x, y] = at(i, R + 15);
-        return (
-          <text key={i} x={x} y={y} fontSize="9" fill={label} textAnchor="middle" dominantBaseline="middle">
-            {d.label}
-          </text>
-        );
-      })}
-    </svg>
-  );
-}
-
 const FONTS =
   "@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');";
 
 const STYLE = `
 .pl-root{--paper:#F6F5F0;--ink:#1A1C22;--muted:#767A83;--line:#E7E7DE;--line2:#DBDBD0;
   --blue:#3B72D9;--blue-deep:#2A56B0;--card:#FCFCF8;
-  --grid:#EDEDE5;--track:#E6E6DC;--cell:#ffffff;--today-col:#FBFCFF;--today-head:#EEF3FE;
-  --tool-bg:rgba(255,255,255,.82);--tool-ic:#555;--panel:#ffffff;--overlay:rgba(18,20,26,.4);
   font-family:'Inter',ui-sans-serif,system-ui,sans-serif;color:var(--ink);min-height:100vh;
   background-color:var(--paper);
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
   background-size:26px 26px;padding:22px 14px 60px;-webkit-font-smoothing:antialiased;}
-.pl-root.dark{--paper:#13151A;--ink:#E6E8EC;--muted:#8A909B;--line:#262A31;--line2:#333942;
-  --blue:#5B8DEF;--blue-deep:#3B6FD6;--card:#1B1E25;
-  --grid:#23262E;--track:#2A2E36;--cell:#20242B;--today-col:#1A2230;--today-head:#1C2740;
-  --tool-bg:rgba(44,48,57,.9);--tool-ic:#C7CBD2;--panel:#20242C;--overlay:rgba(0,0,0,.6);}
 .pl-wrap{max-width:1160px;margin:0 auto;}
 .pl-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:2px 2px 12px;}
 .pl-eyebrow{font-family:'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.26em;font-size:10.5px;font-weight:600;color:var(--muted);}
@@ -219,7 +165,7 @@ const STYLE = `
 .pl-btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;border-radius:7px;padding:7px 12px;cursor:pointer;border:1px solid var(--line2);background:var(--card);color:var(--ink);}
 .pl-btn.roll{border-color:#E0912F;color:#89540E;background:#F9EDD8;}
 .pl-prog{flex:1;min-width:150px;display:flex;align-items:center;gap:9px;}
-.pl-progbar{flex:1;height:5px;border-radius:3px;background:var(--track);overflow:hidden;}
+.pl-progbar{flex:1;height:5px;border-radius:3px;background:#E6E6DC;overflow:hidden;}
 .pl-progfill{height:100%;background:linear-gradient(90deg,#3F9D57,#22A29C);transition:width .3s;}
 .pl-progtxt{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
 
@@ -232,15 +178,15 @@ const STYLE = `
 .pl-hname{display:flex;align-items:center;gap:7px;font-size:13px;min-width:0;}
 .pl-hname .swatch{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
 .pl-hname .htext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pl-hx{opacity:0;border:none;background:none;cursor:pointer;color:var(--muted);padding:0;display:grid;place-items:center;}
+.pl-hx{opacity:0;border:none;background:none;cursor:pointer;color:#BDBEB4;padding:0;display:grid;place-items:center;}
 .pl-habrow:hover .pl-hx{opacity:1;}
 .pl-hx:hover{color:#E8563F;}
-.pl-hcell{height:24px;border-radius:6px;border:1px solid var(--line2);background:var(--cell);cursor:pointer;display:grid;place-items:center;color:#fff;}
+.pl-hcell{height:24px;border-radius:6px;border:1px solid var(--line2);background:#fff;cursor:pointer;display:grid;place-items:center;color:#fff;}
 .pl-hcell.today{box-shadow:inset 0 0 0 1.5px rgba(59,114,217,.5);}
 .pl-hstreak{display:flex;align-items:center;gap:3px;justify-content:flex-end;font-size:12px;font-weight:600;color:#89540E;font-variant-numeric:tabular-nums;}
 .pl-hstreak.zero{color:var(--line2);}
 .pl-addhabit{display:flex;gap:6px;margin-top:6px;}
-.pl-addhabit input{flex:1;font:inherit;font-size:13px;border:1px solid var(--blue);border-radius:6px;padding:6px 8px;background:var(--cell);color:var(--ink);}
+.pl-addhabit input{flex:1;font:inherit;font-size:13px;border:1px solid var(--blue);border-radius:6px;padding:6px 8px;}
 .pl-btn.mini{background:var(--blue);color:#fff;border-color:var(--blue);}
 
 .pl-calscroll{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);}
@@ -250,7 +196,7 @@ const STYLE = `
 .pl-head-cell.gutter{border-right:1px solid var(--line);}
 .pl-dow{position:relative;z-index:2;font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
 .pl-dnum{position:relative;z-index:2;font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;}
-.pl-head-cell.istoday{background:var(--today-head);}
+.pl-head-cell.istoday{background:#EEF3FE;}
 .pl-head-cell.istoday .pl-dow,.pl-head-cell.istoday .pl-dnum{color:var(--blue-deep);}
 .pl-gutter{position:relative;border-right:1px solid var(--line);}
 .pl-hourlabel{position:absolute;right:6px;font-size:10px;color:var(--muted);transform:translateY(-6px);}
@@ -281,7 +227,7 @@ const STYLE = `
 .pl-block.dragging{z-index:20;box-shadow:0 6px 16px rgba(0,0,0,.18);opacity:.96;}
 .pl-block.done{opacity:.6;}
 .pl-brow{display:flex;align-items:center;gap:4px;}
-.pl-bcheck{width:14px;height:14px;border-radius:50%;border:1.4px solid;background:var(--cell);display:grid;place-items:center;cursor:pointer;flex:0 0 auto;padding:0;}
+.pl-bcheck{width:14px;height:14px;border-radius:50%;border:1.4px solid;background:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;padding:0;}
 .pl-block.done .pl-bcheck{background:currentColor;}
 .pl-btitle{font-size:11.5px;font-weight:600;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;}
 .pl-block.done .pl-btitle{text-decoration:line-through;}
@@ -291,8 +237,8 @@ const STYLE = `
 .pl-binput::placeholder{color:currentColor;opacity:.5;}
 .pl-btools{position:absolute;top:2px;right:3px;display:flex;gap:2px;opacity:0;transition:opacity .1s;}
 .pl-block:hover .pl-btools{opacity:1;}
-.pl-btools button{width:16px;height:16px;display:grid;place-items:center;border:none;background:var(--tool-bg);border-radius:4px;cursor:pointer;color:var(--tool-ic);padding:0;}
-.pl-btools button:hover{color:var(--ink);}
+.pl-btools button{width:16px;height:16px;display:grid;place-items:center;border:none;background:rgba(255,255,255,.8);border-radius:4px;cursor:pointer;color:#555;padding:0;}
+.pl-btools button:hover{color:#111;}
 .pl-resize{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize;touch-action:none;}
 .pl-resize::after{content:"";position:absolute;left:50%;bottom:2px;width:18px;height:2px;border-radius:2px;background:rgba(0,0,0,.18);transform:translateX(-50%);}
 
@@ -321,71 +267,6 @@ const STYLE = `
 .pl-clear:hover{color:#E8563F;}
 .pl-loading{padding:60px;text-align:center;color:var(--muted);}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
-/* priorities + category marker */
-.pl-block.pri-high{box-shadow:0 2px 7px rgba(0,0,0,.18);}
-.pl-block.pri-low{box-shadow:none;}
-
-/* dashboard */
-.pl-dash{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin:16px 2px 0;}
-.pl-panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
-.pl-paneltitle{font-family:'Space Grotesk',sans-serif;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:10px;}
-.pl-leg{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:8px;justify-content:center;}
-.pl-leg span{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
-.pl-leg i{width:8px;height:8px;border-radius:2px;display:inline-block;}
-.pl-emptynote{font-size:12px;color:var(--muted);text-align:center;padding:34px 8px;line-height:1.5;}
-.pl-score{display:flex;align-items:baseline;gap:6px;}
-.pl-scorebig{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:600;line-height:1;}
-.pl-scoreout{font-size:13px;color:var(--muted);}
-.pl-scoresub{font-size:11px;color:var(--muted);margin:3px 0 2px;line-height:1.4;}
-.pl-chead{display:grid;grid-template-columns:1fr 66px 46px 96px;gap:6px;font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 2px;}
-.pl-chead span:not(:first-child){text-align:center;}
-.pl-crow{display:grid;grid-template-columns:1fr 66px 46px 96px;gap:6px;align-items:center;padding:5px 0;font-size:12.5px;border-top:1px solid var(--line);}
-.pl-cname{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-.pl-cname i{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
-.pl-ctin{display:flex;align-items:center;gap:2px;justify-content:center;font-size:11px;color:var(--muted);}
-.pl-ctin input{width:40px;font:inherit;font-size:12px;text-align:center;border:1px solid var(--line2);border-radius:5px;padding:3px 2px;background:var(--cell);color:var(--ink);}
-.pl-cdone{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;}
-.pl-cscorewrap{display:flex;align-items:center;gap:6px;}
-.pl-cscore{font-weight:600;font-variant-numeric:tabular-nums;width:24px;text-align:right;font-size:12.5px;}
-.pl-cbar{flex:1;height:5px;border-radius:3px;background:var(--track);overflow:hidden;}
-.pl-cbar span{display:block;height:100%;border-radius:3px;transition:width .4s;}
-.pl-panel.balance{background:#141416;border-color:#2b2b2f;}
-.pl-panel.balance .pl-paneltitle{color:rgba(255,255,255,.55);}
-.pl-hours{display:flex;gap:10px;}
-.pl-hours label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
-.pl-hours input{font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:7px;padding:6px 8px;background:var(--cell);color:var(--ink);}
-
-/* edit modal */
-.pl-overlay{position:fixed;inset:0;background:var(--overlay);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
-.pl-modal{width:320px;max-width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:16px 16px 14px;box-shadow:0 16px 48px rgba(0,0,0,.35);}
-.pl-modtitle{width:100%;font:inherit;font-size:15px;font-weight:600;border:none;border-bottom:1.5px solid var(--line2);background:transparent;color:var(--ink);padding:3px 0 7px;}
-.pl-modtitle:focus{outline:none;border-color:var(--blue);}
-.pl-modlbl{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:15px 0 7px;font-weight:600;}
-.pl-chips{display:flex;flex-wrap:wrap;gap:6px;}
-.pl-chip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:20px;padding:4px 10px;cursor:pointer;}
-.pl-chip.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 15%,transparent);}
-.pl-chip i{width:8px;height:8px;border-radius:50%;display:inline-block;}
-.pl-prio{display:flex;gap:6px;}
-.pl-prio button{flex:1;font:inherit;font-size:12px;border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:7px;padding:7px 6px;cursor:pointer;text-transform:capitalize;}
-.pl-prio button.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 15%,transparent);font-weight:600;}
-.pl-modfoot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;}
-.pl-delm{font:inherit;font-size:12.5px;color:#E8563F;background:none;border:none;cursor:pointer;}
-.pl-modal.wide{width:420px;}
-.pl-rollhead{display:flex;align-items:baseline;gap:8px;}
-.pl-rollacts{display:flex;gap:14px;margin:4px 0 4px;}
-.pl-rolllist{max-height:46vh;overflow:auto;margin:4px -4px 0;padding:0 4px;}
-.pl-rollrow{display:flex;align-items:center;gap:9px;padding:7px 2px;border-top:1px solid var(--line);}
-.pl-rollrow:first-child{border-top:none;}
-.pl-rcb{width:18px;height:18px;border:1.5px solid var(--line2);border-radius:5px;background:var(--cell);display:grid;place-items:center;cursor:pointer;color:#fff;flex:0 0 auto;padding:0;}
-.pl-rcb.on{background:var(--blue);border-color:var(--blue);}
-.pl-rdot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
-.pl-rtitle{flex:1;min-width:0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-.pl-rold{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#E8563F;border:1px solid #E8563F;border-radius:10px;padding:1px 6px;flex:0 0 auto;}
-.pl-rdate{font-size:11px;color:var(--muted);white-space:nowrap;flex:0 0 auto;font-variant-numeric:tabular-nums;}
-.pl-rdel{width:22px;height:22px;display:grid;place-items:center;border:none;background:none;color:var(--muted);cursor:pointer;flex:0 0 auto;padding:0;}
-.pl-rdel:hover{color:#E8563F;}
-
-@media (max-width:720px){.pl-dash{grid-template-columns:1fr;}}
 @media (max-width:560px){.pl-stats{grid-template-columns:repeat(2,1fr);}}
 @media (prefers-reduced-motion:reduce){.pl-wave,.pl-liquid{animation:none!important;}.pl-liquid{transition:none!important;}*{transition:none!important;}}
 `;
@@ -402,12 +283,6 @@ export default function TimelinePlanner() {
   const [habitDraft, setHabitDraft] = useState("");
   const [hourH, setHourH] = useState(46);
   const [calH, setCalH] = useState(620);
-  const [theme, setTheme] = useState("light");
-  const [panelId, setPanelId] = useState(null);
-  const [catMap, setCatMap] = useState({}); // normalized task name -> category id
-  const [targets, setTargets] = useState({}); // category id -> weekly target hours
-  const [rollOpen, setRollOpen] = useState(false);
-  const [rollSel, setRollSel] = useState(() => new Set());
 
   const hydrated = useRef(false);
   const dragRef = useRef(null);
@@ -421,7 +296,7 @@ export default function TimelinePlanner() {
   const todayIso = todayStr();
 
   useEffect(() => {
-    (async () => {
+    const load = async () => {
       try {
         const r = await store.get("planner:tasks");
         if (r?.value) setTasks(JSON.parse(r.value));
@@ -430,31 +305,16 @@ export default function TimelinePlanner() {
         const h = await store.get("planner:habits");
         if (h?.value) setHabits(JSON.parse(h.value));
       } catch (e) {}
-      try {
-        const th = await store.get("planner:theme");
-        if (th?.value) setTheme(th.value);
-      } catch (e) {}
-      try {
-        const cm = await store.get("planner:catmap");
-        if (cm?.value) setCatMap(JSON.parse(cm.value));
-      } catch (e) {}
-      try {
-        const tg = await store.get("planner:targets");
-        if (tg?.value) {
-          let parsed = JSON.parse(tg.value);
-          const catIds = CATEGORIES.map((c) => c.id);
-          // migrate old single-target format {catId:hours} -> { __default: {...} }
-          if (parsed && typeof parsed === "object" && Object.keys(parsed).some((k) => catIds.includes(k))) {
-            parsed = { __default: parsed };
-          }
-          setTargets(parsed || {});
-        }
-      } catch (e) {}
       setLoading(false);
       hydrated.current = true;
-    })();
+    };
+    load();
+    const unsubscribe = store.subscribe(load); // another device changed something
     const id = setInterval(() => setNow(Date.now()), 60000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      unsubscribe();
+    };
   }, []);
   useEffect(() => {
     if (hydrated.current) store.set("planner:tasks", JSON.stringify(tasks)).catch((e) => console.error(e));
@@ -462,15 +322,6 @@ export default function TimelinePlanner() {
   useEffect(() => {
     if (hydrated.current) store.set("planner:habits", JSON.stringify(habits)).catch((e) => console.error(e));
   }, [habits]);
-  useEffect(() => {
-    if (hydrated.current) store.set("planner:theme", theme).catch((e) => console.error(e));
-  }, [theme]);
-  useEffect(() => {
-    if (hydrated.current) store.set("planner:catmap", JSON.stringify(catMap)).catch((e) => console.error(e));
-  }, [catMap]);
-  useEffect(() => {
-    if (hydrated.current) store.set("planner:targets", JSON.stringify(targets)).catch((e) => console.error(e));
-  }, [targets]);
 
   const measure = () => {
     const el = calRef.current;
@@ -478,7 +329,7 @@ export default function TimelinePlanner() {
     const top = el.getBoundingClientRect().top;
     const avail = Math.max(300, window.innerHeight - top - 18);
     setCalH(avail);
-    setHourH(clamp((avail - HEADER_ROW) / HOURS_COUNT, 34, 74));
+    setHourH(clamp((avail - HEADER_ROW) / HOURS_COUNT, 26, 74));
   };
   useLayoutEffect(() => {
     measure();
@@ -500,7 +351,7 @@ export default function TimelinePlanner() {
     const id = uid();
     setTasks((p) => [
       ...p,
-      { id, title: "", date: iso, start, duration, category: null, priority: "normal", done: false, createdAt: Date.now() },
+      { id, title: "", date: iso, start, duration, color: PALETTE[p.length % PALETTE.length].name, done: false, createdAt: Date.now() },
     ]);
     setEditingId(id);
   };
@@ -528,60 +379,20 @@ export default function TimelinePlanner() {
       })
     );
   };
+  const cycleColor = (id) =>
+    setTasks((p) =>
+      p.map((t) => {
+        if (t.id !== id) return t;
+        const i = PALETTE.findIndex((c) => c.name === t.color);
+        return { ...t, color: PALETTE[(i + 1) % PALETTE.length].name };
+      })
+    );
   const remove = (id) => setTasks((p) => p.filter((t) => t.id !== id));
   const rename = (id, v) => setTasks((p) => p.map((t) => (t.id === id ? { ...t, title: v } : t)));
-  const patch = (id, obj) => setTasks((p) => p.map((t) => (t.id === id ? { ...t, ...obj } : t)));
-  // Assign a category and propagate to every task sharing the name (and remember it for future repeats)
-  const assignCategory = (id, catId) => {
-    const t = tasks.find((x) => x.id === id);
-    if (!t) return;
-    const key = norm(t.title);
-    setTasks((p) => p.map((x) => (x.id === id || (key && norm(x.title) === key) ? { ...x, category: catId } : x)));
-    if (key) setCatMap((m) => { const n = { ...m }; if (catId) n[key] = catId; else delete n[key]; return n; });
-  };
-  // Inline naming: inherit a remembered category for repeated task names
-  const commitName = (id, v) => {
-    const name = v.trim();
-    setTasks((p) =>
-      p.map((t) => (t.id === id ? { ...t, title: name, category: t.category || catMap[norm(name)] || null } : t))
-    );
-  };
-  const setTitleCat = (id, v) =>
-    setTasks((p) => p.map((t) => (t.id === id ? { ...t, title: v, category: t.category || catMap[norm(v)] || null } : t)));
-  const setTarget = (catId, v) =>
-    setTargets((m) => {
-      const base = m[wk0] || effTargets;
-      const wk = { ...base };
-      if (v === "" || v == null) delete wk[catId];
-      else wk[catId] = Number(v);
-      return { ...m, [wk0]: wk };
-    });
-  const setPlannedHours = (id, h) => {
-    const t = tasks.find((x) => x.id === id);
-    if (!t) return;
-    const mins = clamp(Math.round(((Number(h) || 0) * 60) / SNAP) * SNAP, SNAP, DAY_END - t.start);
-    patch(id, { duration: mins });
-  };
-  const setActualHours = (id, h) =>
-    patch(id, { actualMin: h === "" || h == null ? null : Math.max(0, Math.round(Number(h) * 60)) });
-  const recentCutoff = addDays(todayIso, -14); // only the last 2 weeks are rolled by default
-  const openRollover = () => {
-    const recentIds = tasks.filter((t) => !t.done && t.date < todayIso && t.date >= recentCutoff).map((t) => t.id);
-    setRollSel(new Set(recentIds));
-    setRollOpen(true);
-  };
-  const toggleRoll = (id) =>
-    setRollSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const deleteFromRoll = (id) => {
-    remove(id);
-    setRollSel((s) => { const n = new Set(s); n.delete(id); return n; });
-  };
-  const doRollover = () => {
-    setTasks((p) => p.map((t) => (rollSel.has(t.id) ? { ...t, date: todayIso } : t)));
-    setRollOpen(false);
+  const rollover = () => {
+    setTasks((p) => p.map((t) => (!t.done && t.date < todayIso ? { ...t, date: todayIso } : t)));
     setOffset(0);
   };
-  const deleteOlder = () => setTasks((p) => p.filter((t) => !(!t.done && t.date < recentCutoff)));
   const pending = tasks.filter((t) => !t.done && t.date < todayIso).length;
 
   const onPointerDown = (e, task) => {
@@ -661,29 +472,6 @@ export default function TimelinePlanner() {
   const bestStreak = habits
     .map((h) => ({ name: h.name, s: streakOf(h.log) }))
     .reduce((a, b) => (b.s > a.s ? b : a), { name: "", s: 0 });
-  const wk0 = wd[0];
-  const priorTargetKeys = Object.keys(targets)
-    .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && k < wk0)
-    .sort();
-  const effTargets =
-    targets[wk0] || (priorTargetKeys.length ? targets[priorTargetKeys[priorTargetKeys.length - 1]] : null) || targets.__default || {};
-  const catStats = CATEGORIES.map((c) => {
-    const inWeek = tasks.filter((t) => wd.includes(t.date) && t.category === c.id);
-    const doneMin = inWeek.reduce((s, t) => s + (t.actualMin != null ? t.actualMin : t.done ? t.duration || 60 : 0), 0);
-    const plannedMin = inWeek.reduce((s, t) => s + (t.duration || 60), 0);
-    const target = Number(effTargets[c.id]) || 0;
-    const doneH = doneMin / 60;
-    const plannedH = plannedMin / 60;
-    const score = target > 0 ? Math.min(10, (doneH / target) * 10) : null;
-    return { ...c, target, doneH, plannedH, score };
-  });
-  const scored = catStats.filter((c) => c.score != null);
-  const overall = scored.length ? scored.reduce((s, c) => s + c.score, 0) / scored.length : null;
-  const panelTask = panelId ? tasks.find((t) => t.id === panelId) : null;
-  const rollCands = tasks
-    .filter((t) => !t.done && t.date < todayIso)
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start));
-  const olderCount = rollCands.filter((t) => t.date < recentCutoff).length;
 
   const weekOver = parseLocal(wd[6]) < parseLocal(todayIso);
 
@@ -700,7 +488,7 @@ export default function TimelinePlanner() {
   for (let h = DAY_START / 60; h <= DAY_END / 60; h++) hours.push(h);
 
   return (
-    <div className={`pl-root${theme === "dark" ? " dark" : ""}`}>
+    <div className="pl-root">
       <style>{FONTS}</style>
       <style>{STYLE}</style>
       <div className="pl-wrap">
@@ -710,9 +498,6 @@ export default function TimelinePlanner() {
             <h1 className="pl-h1">{rangeLabel}</h1>
           </div>
           <div className="pl-nav">
-            <button className="pl-navbtn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} aria-label="Toggle dark mode" title="Toggle dark mode">
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
             <button className="pl-navbtn" onClick={() => setOffset((o) => o - 1)} aria-label="Previous week">
               <ChevronLeft size={18} />
             </button>
@@ -727,7 +512,7 @@ export default function TimelinePlanner() {
 
         <div className="pl-tools">
           {pending > 0 && (
-            <button className="pl-btn roll" onClick={openRollover}>
+            <button className="pl-btn roll" onClick={rollover}>
               <ChevronRight size={14} /> Roll over {pending} pending
             </button>
           )}
@@ -861,8 +646,8 @@ export default function TimelinePlanner() {
                     ref={(el) => (colRefs.current[iso] = el)}
                     style={{
                       height: TOTAL_H,
-                      backgroundColor: isToday ? "var(--today-col)" : undefined,
-                      backgroundImage: `repeating-linear-gradient(var(--grid) 0, var(--grid) 1px, transparent 1px, transparent ${hourH}px)`,
+                      backgroundColor: isToday ? "#FBFCFF" : undefined,
+                      backgroundImage: `repeating-linear-gradient(#EDEDE5 0, #EDEDE5 1px, transparent 1px, transparent ${hourH}px)`,
                     }}
                     onClick={(e) => {
                       if (e.target === e.currentTarget) createAt(iso, e.clientY);
@@ -872,18 +657,16 @@ export default function TimelinePlanner() {
                       <div className="pl-nowline" style={{ top: (nowMin - DAY_START) * PX }} />
                     )}
                     {dayTasks.map((t) => {
-                      const col = taskColor(t);
+                      const col = colorOf(t.color);
                       const lg = lay[t.id] || { col: 0, total: 1 };
                       const w = 100 / lg.total;
                       const isDragging = drag && drag.id === t.id;
                       const top = (t.start - DAY_START) * PX;
-                      const height = Math.max((t.duration || 60) * PX, 11);
-                      const prio = t.priority || "normal";
-                      const bdark = theme === "dark";
+                      const height = Math.max((t.duration || 60) * PX, 20);
                       return (
                         <div
                           key={t.id}
-                          className={`pl-block${t.done ? " done" : ""}${isDragging ? " dragging" : ""} pri-${prio}`}
+                          className={`pl-block${t.done ? " done" : ""}${isDragging ? " dragging" : ""}`}
                           onPointerDown={(e) => onPointerDown(e, t)}
                           onPointerMove={onPointerMove}
                           onPointerUp={onPointerUp}
@@ -893,9 +676,8 @@ export default function TimelinePlanner() {
                             left: `calc(${lg.col * w}% + 2px)`,
                             width: `calc(${w}% - 4px)`,
                             borderLeftColor: col.bar,
-                            borderLeftWidth: prio === "high" ? 6 : prio === "low" ? 2 : 3,
-                            background: t.done ? "var(--cell)" : bdark ? "rgba(255,255,255,.07)" : col.tint,
-                            color: t.done ? "var(--muted)" : bdark ? col.bar : col.ink,
+                            background: t.done ? "#F3F3EE" : col.tint,
+                            color: col.ink,
                           }}
                         >
                           <div className="pl-brow">
@@ -920,7 +702,7 @@ export default function TimelinePlanner() {
                                 onBlur={(e) => {
                                   const v = e.target.value.trim();
                                   if (!v && !t.title) remove(t.id);
-                                  else if (v) commitName(t.id, v);
+                                  else if (v) rename(t.id, v);
                                   setEditingId(null);
                                 }}
                                 onKeyDown={(e) => {
@@ -941,7 +723,10 @@ export default function TimelinePlanner() {
                             </div>
                           )}
                           <div className="pl-btools" data-nodrag onPointerDown={(e) => e.stopPropagation()}>
-                            <button onClick={() => setPanelId(t.id)} aria-label="Edit task" title="Edit (category, priority, color)">
+                            <button onClick={() => cycleColor(t.id)} aria-label="Color" title="Change color">
+                              <span style={{ width: 9, height: 9, borderRadius: "50%", background: col.bar, display: "block" }} />
+                            </button>
+                            <button onClick={() => setEditingId(t.id)} aria-label="Rename">
                               <Pencil size={11} />
                             </button>
                             <button onClick={() => remove(t.id)} aria-label="Delete">
@@ -958,69 +743,7 @@ export default function TimelinePlanner() {
             </div>
           </div>
         )}
-        <div className="pl-hint">Click any empty slot to add a task. Drag a block to move it; drag its bottom edge to resize. Open the pencil on a task to set its category, priority and color.</div>
-
-        {!loading && (
-          <div className="pl-dash">
-            <div className="pl-panel">
-              <div className="pl-paneltitle">Weekly score {"\u00B7"} {relWeek.toLowerCase()}</div>
-              <div className="pl-score">
-                <span className="pl-scorebig">{overall != null ? overall.toFixed(1) : "--"}</span>
-                <span className="pl-scoreout">/ 10</span>
-              </div>
-              <div className="pl-scoresub">Targets are per week and carry over until you change them.</div>
-              <div className="pl-chead">
-                <span>Life area</span>
-                <span>Target</span>
-                <span>Done</span>
-                <span>Score</span>
-              </div>
-              {catStats.map((c) => (
-                <div key={c.id} className="pl-crow">
-                  <span className="pl-cname">
-                    <i style={{ background: colorOf(c.color).bar }} />
-                    {c.label}
-                  </span>
-                  <span className="pl-ctin">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={effTargets[c.id] ?? ""}
-                      placeholder="--"
-                      onChange={(e) => setTarget(c.id, e.target.value)}
-                    />
-                    h
-                  </span>
-                  <span className="pl-cdone">{c.doneH.toFixed(1)}h</span>
-                  <span className="pl-cscorewrap">
-                    <span className="pl-cscore">{c.score != null ? c.score.toFixed(1) : "--"}</span>
-                    <span className="pl-cbar">
-                      <span style={{ width: `${(c.score || 0) * 10}%`, background: colorOf(c.color).bar }} />
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="pl-panel balance">
-              <div className="pl-paneltitle">Life balance {"\u00B7"} out of 10</div>
-              {scored.length ? (
-                <Radar
-                  data={catStats.map((c) => ({ label: c.label, value: c.score || 0 }))}
-                  max={10}
-                  accent="#F0473A"
-                  fill="rgba(240,71,58,.32)"
-                  ring="rgba(255,255,255,.16)"
-                  label="rgba(255,255,255,.82)"
-                />
-              ) : (
-                <div className="pl-emptynote" style={{ color: "rgba(255,255,255,.55)" }}>
-                  Set a weekly hour target on the left and give some tasks a category to light up your balance.
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        <div className="pl-hint">Click any empty slot to add a task. Drag a block to move it; drag its bottom edge to resize. Check tasks off and each day's header fills with water.</div>
 
         {/* Week in review - only once the week has finished */}
         {!loading &&
@@ -1092,148 +815,6 @@ export default function TimelinePlanner() {
               </span>
             </div>
           ))}
-
-        {panelTask && (
-          <div className="pl-overlay" onClick={() => setPanelId(null)}>
-            <div className="pl-modal" onClick={(e) => e.stopPropagation()}>
-              <input
-                className="pl-modtitle"
-                autoFocus
-                placeholder="Task name"
-                value={panelTask.title}
-                onChange={(e) => setTitleCat(panelTask.id, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") setPanelId(null);
-                }}
-              />
-
-              <div className="pl-modlbl">Category</div>
-              <div className="pl-chips">
-                <button className={`pl-chip${!panelTask.category ? " on" : ""}`} onClick={() => assignCategory(panelTask.id, null)}>
-                  None
-                </button>
-                {CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    className={`pl-chip${panelTask.category === c.id ? " on" : ""}`}
-                    onClick={() => assignCategory(panelTask.id, c.id)}
-                  >
-                    <i style={{ background: colorOf(c.color).bar }} /> {c.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="pl-modlbl">Priority</div>
-              <div className="pl-prio">
-                {PRIORITIES.map((pr) => (
-                  <button
-                    key={pr}
-                    className={(panelTask.priority || "normal") === pr ? "on" : ""}
-                    onClick={() => patch(panelTask.id, { priority: pr })}
-                  >
-                    {pr}
-                  </button>
-                ))}
-              </div>
-
-              <div className="pl-modlbl">Hours</div>
-              <div className="pl-hours">
-                <label>
-                  Planned
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.25"
-                    value={(panelTask.duration || 60) / 60}
-                    onChange={(e) => setPlannedHours(panelTask.id, e.target.value)}
-                  />
-                </label>
-                <label>
-                  Actual
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.25"
-                    placeholder="--"
-                    value={panelTask.actualMin != null ? panelTask.actualMin / 60 : ""}
-                    onChange={(e) => setActualHours(panelTask.id, e.target.value)}
-                  />
-                </label>
-              </div>
-
-              <div className="pl-modfoot">
-                <button className="pl-delm" onClick={() => { remove(panelTask.id); setPanelId(null); }}>
-                  Delete task
-                </button>
-                <button className="pl-btn mini" onClick={() => setPanelId(null)}>
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {rollOpen && (
-          <div className="pl-overlay" onClick={() => setRollOpen(false)}>
-            <div className="pl-modal wide" onClick={(e) => e.stopPropagation()}>
-              <div className="pl-rollhead">
-                <span className="pl-revtitle">Roll over unfinished</span>
-                <span className="pl-revsub">to {parseLocal(todayIso).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-              </div>
-              <div className="pl-modlbl" style={{ marginTop: 8 }}>
-                Last 2 weeks are checked by default{olderCount > 0 ? ` \u00B7 ${olderCount} older left unchecked` : ""}
-              </div>
-              <div className="pl-rollacts">
-                <button className="pl-clear" style={{ textDecoration: "none" }} onClick={() => setRollSel(new Set(rollCands.map((t) => t.id)))}>
-                  Select all
-                </button>
-                <button className="pl-clear" style={{ textDecoration: "none" }} onClick={() => setRollSel(new Set())}>
-                  Clear
-                </button>
-              </div>
-              <div className="pl-rolllist">
-                {rollCands.length === 0 && <div className="pl-emptynote">Nothing to roll over {"\u2014"} you're all caught up.</div>}
-                {rollCands.map((t) => {
-                  const col = taskColor(t);
-                  const n = Math.round((parseLocal(todayIso) - parseLocal(t.date)) / 86400000);
-                  const older = t.date < recentCutoff;
-                  const sel = rollSel.has(t.id);
-                  return (
-                    <div key={t.id} className="pl-rollrow">
-                      <button className={`pl-rcb${sel ? " on" : ""}`} onClick={() => toggleRoll(t.id)} aria-label="Toggle rollover">
-                        {sel && <Check size={12} strokeWidth={3} />}
-                      </button>
-                      <span className="pl-rdot" style={{ background: col.bar }} />
-                      <span className="pl-rtitle">{t.title || "Untitled"}</span>
-                      {older && <span className="pl-rold">2+ wks</span>}
-                      <span className="pl-rdate">{n}d ago</span>
-                      <button className="pl-rdel" onClick={() => deleteFromRoll(t.id)} aria-label="Delete task">
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="pl-modfoot">
-                {olderCount > 0 ? (
-                  <button className="pl-delm" onClick={deleteOlder}>
-                    Delete {olderCount} older than 2 weeks
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <button className="pl-clear" onClick={() => setRollOpen(false)}>
-                    Cancel
-                  </button>
-                  <button className="pl-btn mini" onClick={doRollover}>
-                    Roll over {rollSel.size}
-                  </button>
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
 
         {!loading && (
           <div className="pl-foot">
